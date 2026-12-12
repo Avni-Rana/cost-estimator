@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f8fc">
+<title>Cost estimator</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cost Estimator">
+<meta name="claude:search" content="A light, mobile-friendly cost estimator app. Add a list of weights and a rate to see the total cost, commission and labour, save each entry, and browse saved records by date with a daily summary. Records can be selected and deleted, like a simple billing ledger or tally book.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f8fc,#121821);--card:light-dark(#ffffff,#1b2430);--ink:light-dark(#1d2a3a,#e8eef5);--mute:light-dark(#66788c,#9aabbd);--line:light-dark(#e2eaf3,#2a3644);--sky:light-dark(#3b8fd9,#6db3ee);--skysoft:light-dark(#e6f1fb,#1f3247);--mint:light-dark(#1f9d74,#5fd3a8);--mintsoft:light-dark(#e3f6ee,#173a30);--rose:light-dark(#d9545f,#f08890);--rosesoft:light-dark(#fdecee,#3a1f24)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+h1,h2,h3{margin:0;line-height:1.1}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(160deg,var(--skysoft),var(--bg));padding:28px 20px 20px}
+.wrap{max-width:1040px;margin:0 auto}
+header h1{font-size:clamp(30px,6vw,44px);font-weight:700;letter-spacing:-.02em}
+header p{margin:6px 0 0;color:var(--mute)}
+nav.tabs{display:flex;gap:6px;margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;width:max-content;max-width:100%}
+nav.tabs a{padding:8px 18px;border-radius:10px;text-decoration:none;color:var(--mute);font-weight:600;min-height:40px;display:flex;align-items:center}
+nav.tabs a[aria-current=page]{background:var(--sky);color:#fff}
+</style>
+<header><div class="wrap">
+  <h1>Cost estimator</h1>
+  <p>Add weights and a rate, save each entry, and look back by date.</p>
+  <nav class="tabs"><a href="#new" id="tabNew">New entry</a><a href="#records" id="tabRec">Records</a></nav>
+</div></header>
+
+<style>
+main{padding:8px 16px 40px}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:820px){.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}.res{position:sticky;top:16px}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:0 6px 24px -14px rgba(40,90,140,.25)}
+.card h2{font-size:18px;font-weight:650;margin-bottom:12px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card h2 small{font-size:14px;font-weight:500;color:var(--mute)}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:6px}
+.field{display:flex;gap:8px}
+.field input,.field select{flex:1;height:48px;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;background:var(--bg)}
+.field input:focus{border-color:var(--sky);outline:none;box-shadow:0 0 0 3px var(--skysoft)}
+.btn{height:48px;min-width:48px;padding:0 18px;border:0;border-radius:12px;background:var(--sky);color:#fff;font-weight:600;cursor:pointer}
+.btn.ghost{background:var(--skysoft);color:var(--sky)}
+.btn.mint{background:var(--mint);color:#fff}
+.btn.danger{background:var(--rose);color:#fff}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;min-height:44px}
+.chip{display:inline-flex;align-items:center;gap:2px;background:var(--skysoft);border-radius:999px;padding:0 4px 0 14px;height:40px;font-weight:550}
+.chip span.i{color:var(--mute);font-size:12px;margin-right:6px}
+.chip button{border:0;background:none;width:32px;height:32px;border-radius:50%;cursor:pointer;color:var(--mute);font-size:18px;line-height:1}
+.chip button:hover{background:var(--card);color:var(--rose)}
+.empty{color:var(--mute);font-size:14px;align-self:center}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px;flex-wrap:wrap}
+.link{border:0;background:none;color:var(--sky);cursor:pointer;padding:8px 4px;font-size:14px;font-weight:600}
+.link.danger{color:var(--rose)}
+.sep{height:1px;background:var(--line);margin:20px 0}
+details summary{cursor:pointer;color:var(--mute);font-size:14px;padding:6px 0}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:10px}
+.big{background:var(--mintsoft);border-radius:16px;padding:18px}
+.big .k{font-size:14px;color:var(--mint);font-weight:600}
+.big .v{font-size:clamp(34px,7vw,48px);font-weight:700;line-height:1.1;letter-spacing:-.02em;overflow-wrap:anywhere}
+.big .f{font-size:13px;color:var(--mute);margin-top:4px}
+.line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:14px 2px;border-bottom:1px solid var(--line)}
+.line:last-of-type{border-bottom:0}
+.line .k{color:var(--mute)}
+.line .k small{display:block;font-size:13px}
+.line .v{font-size:22px;font-weight:650;white-space:nowrap}
+.full{width:100%;margin-top:10px}
+[hidden]{display:none!important}
+</style>
+<main>
+<div class="wrap grid" id="viewNew">
+
+  <section class="card" aria-labelledby="in-h">
+    <h2 id="in-h">Weights <small class="num" id="countTxt">0 entries</small></h2>
+    <label for="wIn">Type a weight and press Enter, or paste several separated by spaces</label>
+    <div class="field">
+      <input id="wIn" inputmode="decimal" autocomplete="off" placeholder="e.g. 52.5">
+      <button class="btn" id="addBtn" aria-label="Add weight">Add</button>
+    </div>
+    <p class="hint" id="sample" hidden>Sample values to show the layout. Tap Clear all to start fresh.</p>
+    <div class="chips" id="chips"></div>
+    <div class="row">
+      <span class="num" style="color:var(--mute);font-size:14px">Total weight: <b id="sumTxt" style="color:var(--ink)">0</b></span>
+      <span><button class="link" id="undoBtn" hidden>Undo</button><button class="link danger" id="clearBtn">Clear all</button></span>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="two" style="margin-top:0">
+      <div><label for="rate">Rate (per unit of weight)</label><div class="field"><input id="rate" inputmode="decimal" autocomplete="off" placeholder="e.g. 24"></div></div>
+      <div><label for="note">Name or note (optional)</label><div class="field"><input id="note" autocomplete="off" placeholder="e.g. Ramesh, lot 3"></div></div>
+    </div>
+
+    <details style="margin-top:16px">
+      <summary>Settings</summary>
+      <div class="two">
+        <div><label for="pct">Commission %</label><div class="field"><input id="pct" inputmode="decimal" value="8"></div></div>
+        <div><label for="lab">Labour per entry (₹)</label><div class="field"><input id="lab" inputmode="decimal" value="7"></div></div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card res" aria-labelledby="out-h" aria-live="polite">
+    <h2 id="out-h">Summary</h2>
+    <div class="big">
+      <div class="k">Total cost</div>
+      <div class="v num" id="gcc">₹0.00</div>
+      <div class="f num" id="gccF">Total weight × rate</div>
+    </div>
+    <div class="line"><div class="k">Commission<small class="num" id="comF">8% of total cost</small></div><div class="v num" id="com">₹0.00</div></div>
+    <div class="line"><div class="k">Labour<small class="num" id="labF">0 entries × ₹7</small></div><div class="v num" id="labV">₹0.00</div></div>
+    <button class="btn mint full" id="saveBtn">Save entry</button>
+    <button class="btn ghost full" id="copyBtn">Copy summary</button>
+  </section>
+</div>
+
+<style>
+.rec{display:grid;gap:16px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.bar .field{flex:1 1 260px}#dayCtl{flex-wrap:wrap}#dayCtl input{flex:1 1 120px}
+.seg{display:flex;background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:3px;height:48px}
+.seg button{border:0;background:none;padding:0 14px;border-radius:9px;color:var(--mute);font-weight:600;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tot>div{background:var(--bg);border-radius:14px;padding:12px 14px}
+.tot>div.main{background:var(--mintsoft);grid-column:1/-1}.tot .main .v{font-size:30px}
+.tot .k{font-size:13px;color:var(--mute)}
+.tot .main .k{color:var(--mint);font-weight:600}
+.tot .v{font-size:22px;font-weight:700;overflow-wrap:anywhere}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)}
+.chk{display:flex;align-items:center;gap:10px;margin:0;color:var(--ink);font-size:15px;cursor:pointer;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--sky)}
+.day{margin-top:18px}
+.day h3{font-size:15px;color:var(--mute);font-weight:600;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:6px 0}
+.ent{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.ent.sel{background:var(--skysoft);border-radius:12px;padding-inline:10px;margin-inline:-10px}
+.ent .t{font-weight:650}
+.ent .t small{color:var(--mute);font-weight:500;margin-left:6px}
+.ent .w{font-size:13px;color:var(--mute);margin-top:2px;overflow-wrap:anywhere}
+.ent .m{font-size:14px;margin-top:6px;display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute)}
+.ent .m b{color:var(--ink);font-weight:600}
+.ent .c{text-align:end}
+.ent .c .v{font-size:19px;font-weight:700;white-space:nowrap}
+.ent .del{border:0;background:none;color:var(--rose);font-size:13px;font-weight:600;cursor:pointer;padding:8px 0;min-height:36px}
+.store{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.meter{height:6px;background:var(--bg);border-radius:6px;overflow:hidden;margin-top:6px}
+.meter i{display:block;height:100%;background:var(--sky);width:0}
+</style>
+<div class="wrap rec" id="viewRec" hidden>
+  <section class="card">
+    <div class="bar">
+      <div class="seg" role="group" aria-label="Show">
+        <button id="modeDay" aria-pressed="true">One day</button>
+        <button id="modeAll" aria-pressed="false">All dates</button>
+      </div>
+      <div class="field" id="dayCtl">
+        <button class="btn ghost" id="prevDay" aria-label="Previous day">‹</button>
+        <input type="date" id="dayIn" aria-label="Date">
+        <button class="btn ghost" id="nextDay" aria-label="Next day">›</button>
+        <button class="btn ghost" id="todayBtn">Today</button>
+      </div>
+    </div>
+
+    <h2 style="margin:20px 0 12px" id="totH">Day summary</h2>
+    <div class="tot num">
+      <div class="main"><div class="k">Total cost</div><div class="v" id="tGcc">₹0.00</div></div>
+      <div><div class="k">Commission</div><div class="v" id="tCom">₹0.00</div></div>
+      <div><div class="k">Labour</div><div class="v" id="tLab">₹0.00</div></div>
+      <div><div class="k">Total weight</div><div class="v" id="tW">0</div></div>
+      <div><div class="k">Entries saved</div><div class="v" id="tN">0</div></div>
+      <div><div class="k">Weights counted</div><div class="v" id="tC">0</div></div>
+    </div>
+    <button class="btn ghost full" id="copyCsv">Copy these records as a spreadsheet table</button>
+  </section>
+
+  <section class="card">
+    <div class="tools">
+      <label class="chk"><input type="checkbox" id="selAll"> <span id="selAllTxt">Select all</span></label>
+      <button class="btn danger" id="delSel" disabled>Delete selected</button>
+    </div>
+    <div id="list"></div>
+  </section>
+
+  <section class="card">
+    <div class="store num"><span>Stored on this device: <b id="stN">0</b> records</span><span id="stMB"></span></div>
+    <div class="meter"><i id="stBar"></i></div>
+    <p class="hint">Records live only on the device you saved them on, so your phone and laptop keep separate lists. Clearing this browser's site data also removes them.</p>
+  </section>
+</div>
+</main>
+
+<style>
+.dlg{position:fixed;inset:0;background:rgba(20,30,45,.35);display:grid;place-items:center;padding:20px;z-index:10}
+.dlg .card{max-width:380px;width:100%}
+.dlg p{margin:8px 0 18px;color:var(--mute)}
+.dlg .row{justify-content:flex-end;margin:0}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:600;z-index:11}
+</style>
+<div class="dlg" id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgT">
+  <div class="card"><h2 id="dlgT">Delete records?</h2><p id="dlgP"></p>
+  <div class="row"><button class="btn ghost" id="dlgNo">Cancel</button><button class="btn danger" id="dlgYes">Delete</button></div></div>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='cost-estimator-v1';
+let weights=[],last=null;
+const fmt=n=>'₹'+n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fnum=n=>n.toLocaleString('en-IN',{maximumFractionDigits:3});
+const val=el=>{const v=parseFloat(el.value);return isFinite(v)?v:0};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parseYmd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const niceDate=s=>parseYmd(s).toLocaleDateString('en-IN',{weekday:'short',day:'numeric',month:'short',year:'numeric'});
+const time=ts=>new Date(ts).toLocaleTimeString('en-IN',{hour:'numeric',minute:'2-digit'});
+
+function toast(t){$('toast').textContent=t;$('toast').hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>$('toast').hidden=true,1800)}
+
+/* ---------- Storage: IndexedDB on this device, memory if unavailable ---------- */
+const store={db:null,mem:[],ok:false,
+  open(){return new Promise(res=>{try{const r=indexedDB.open('cost-estimator',1);
+    r.onupgradeneeded=()=>{const s=r.result.createObjectStore('records',{keyPath:'id'});s.createIndex('date','date')};
+    r.onsuccess=()=>{this.db=r.result;this.ok=true;res()};r.onerror=()=>res()}catch(e){res()}})},
+  tx(mode,fn){return new Promise((res,rej)=>{const t=this.db.transaction('records',mode);const out=fn(t.objectStore('records'));t.oncomplete=()=>res(out&&out.result);t.onerror=()=>rej(t.error)})},
+  all(){return this.ok?this.tx('readonly',s=>s.getAll()):Promise.resolve(this.mem.slice())},
+  put(r){if(this.ok)return this.tx('readwrite',s=>{s.put(r)});this.mem.push(r);return Promise.resolve()},
+  del(ids){if(this.ok)return this.tx('readwrite',s=>{ids.forEach(id=>s.delete(id))});this.mem=this.mem.filter(r=>!ids.includes(r.id));return Promise.resolve()}
+};
+
+/* ---------- New entry ---------- */
+function saveDraft(){try{localStorage.setItem(KEY,JSON.stringify({w:weights,r:$('rate').value,p:$('pct').value,l:$('lab').value}))}catch(e){}}
+function loadDraft(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s){weights=Array.isArray(s.w)?s.w.filter(Number.isFinite):[];$('rate').value=s.r??'';$('pct').value=s.p??'8';$('lab').value=s.l??'7'}}catch(e){}}
+function calc(){const sum=weights.reduce((a,b)=>a+b,0),rate=val($('rate')),pct=val($('pct')),labPer=val($('lab'));const gcc=sum*rate;return{sum,rate,pct,labPer,gcc,com:gcc*pct/100,labour:weights.length*labPer}}
+
+function render(){
+  $('chips').innerHTML=weights.length?weights.map((w,i)=>`<span class="chip num"><span class="i">${i+1}</span>${fnum(w)}<button data-i="${i}" aria-label="Remove weight ${i+1}">×</button></span>`).join(''):'<span class="empty">No weights yet</span>';
+  const c=calc(),n=weights.length,word=n===1?'entry':'entries';
+  $('countTxt').textContent=`${n} ${word}`;
+  $('sumTxt').textContent=fnum(c.sum);
+  $('gcc').textContent=fmt(c.gcc);
+  $('gccF').textContent=`${fnum(c.sum)} × ${fnum(c.rate)}`;
+  $('com').textContent=fmt(c.com);
+  $('comF').textContent=`${fnum(c.pct)}% of total cost`;
+  $('labV').textContent=fmt(c.labour);
+  $('labF').textContent=`${n} ${word} × ₹${fnum(c.labPer)}`;
+  $('undoBtn').hidden=!last;
+  $('saveBtn').disabled=!n||!c.rate;
+  saveDraft();
+}
+function add(){const parts=$('wIn').value.split(/[\s,]+/).map(parseFloat).filter(Number.isFinite);if(!parts.length)return;last=weights.slice();weights.push(...parts);$('wIn').value='';render();$('wIn').focus()}
+
+$('addBtn').addEventListener('click',add);
+$('wIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
+$('wIn').addEventListener('paste',()=>setTimeout(()=>{if(/\s/.test($('wIn').value.trim()))add()},0));
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;last=weights.slice();weights.splice(+b.dataset.i,1);render()});
+$('clearBtn').addEventListener('click',()=>{$('sample').hidden=true;if(!weights.length)return;last=weights.slice();weights=[];render()});
+$('undoBtn').addEventListener('click',()=>{if(last){weights=last;last=null;render()}});
+['rate','pct','lab'].forEach(id=>$(id).addEventListener('input',render));
+
+$('saveBtn').addEventListener('click',async()=>{
+  const c=calc(),now=new Date();
+  const rec={id:now.getTime()+'-'+Math.random().toString(36).slice(2,7),ts:now.getTime(),date:ymd(now),note:$('note').value.trim(),weights:weights.slice(),rate:c.rate,pct:c.pct,labPer:c.labPer,sumW:c.sum,gcc:c.gcc,com:c.com,labour:c.labour};
+  try{await store.put(rec)}catch(e){toast('Could not save on this device');return}
+  weights=[];last=null;$('note').value='';$('sample').hidden=true;render();
+  toast(store.ok?'Entry saved':'Saved for this session only');
+});
+
+$('copyBtn').addEventListener('click',async()=>{
+  const c=calc();
+  const t=`Weights: ${weights.map(fnum).join(', ')}\nTotal weight: ${fnum(c.sum)}\nRate: ${fnum(c.rate)}\nTotal cost: ${fmt(c.gcc)}\nCommission (${fnum(c.pct)}%): ${fmt(c.com)}\nLabour: ${fmt(c.labour)}`;
+  try{await navigator.clipboard.writeText(t);toast('Summary copied')}catch(e){toast('Copy not allowed here')}
+});
+
+/* ---------- Records ---------- */
+let mode='day',day=ymd(new Date()),records=[],shown=[],sel=new Set();
+
+async function loadRecords(){records=(await store.all()).sort((a,b)=>b.ts-a.ts);renderRecords();renderStore()}
+
+function renderRecords(){
+  shown=mode==='day'?records.filter(r=>r.date===day):records;
+  sel=new Set([...sel].filter(id=>shown.some(r=>r.id===id)));
+  $('modeDay').setAttribute('aria-pressed',mode==='day');$('modeAll').setAttribute('aria-pressed',mode==='all');
+  $('dayCtl').hidden=mode!=='day';$('dayIn').value=day;
+  $('totH').textContent=mode==='day'?`Day summary · ${niceDate(day)}`:'Summary of all dates';
+  const s=shown.reduce((a,r)=>(a.g+=r.gcc,a.c+=r.com,a.l+=r.labour,a.w+=r.sumW,a.n+=r.weights.length,a),{g:0,c:0,l:0,w:0,n:0});
+  $('tGcc').textContent=fmt(s.g);$('tCom').textContent=fmt(s.c);$('tLab').textContent=fmt(s.l);$('tW').textContent=fnum(s.w);$('tN').textContent=shown.length;$('tC').textContent=s.n;
+
+  if(!shown.length){$('list').innerHTML=`<p class="empty" style="padding:24px 0;text-align:center">${mode==='day'?'No entries saved on this date.':'No records saved yet.'}</p>`}
+  else{
+    const groups={};shown.forEach(r=>(groups[r.date]??=[]).push(r));
+    $('list').innerHTML=Object.keys(groups).sort().reverse().map(d=>{
+      const g=groups[d],gt=g.reduce((a,r)=>a+r.gcc,0);
+      return `<div class="day">${mode==='all'?`<h3><span>${esc(niceDate(d))}</span><span class="num">${g.length} ${g.length===1?'entry':'entries'} · ${fmt(gt)}</span></h3>`:''}`+
+      g.map(r=>`<div class="ent${sel.has(r.id)?' sel':''}">
+        <input type="checkbox" data-id="${esc(r.id)}" ${sel.has(r.id)?'checked':''} aria-label="Select entry at ${esc(time(r.ts))}" style="width:22px;height:22px;margin-top:2px;accent-color:var(--sky)">
+        <div><div class="t">${esc(r.note||'Entry')}<small>${esc(time(r.ts))}</small></div>
+          <div class="w num">Weights: ${esc(r.weights.map(fnum).join(', '))}</div>
+          <div class="m num"><span>Total wt <b>${esc(fnum(r.sumW))}</b></span><span>Rate <b>${esc(fnum(r.rate))}</b></span><span>Comm. <b>${esc(fmt(r.com))}</b></span><span>Labour <b>${esc(fmt(r.labour))}</b></span></div></div>
+        <div class="c"><div class="v num">${esc(fmt(r.gcc))}</div><button class="del" data-del="${esc(r.id)}">Delete</button></div>
+      </div>`).join('')+'</div>'}).join('');
+  }
+  const all=shown.length&&sel.size===shown.length;
+  $('selAll').checked=!!all;$('selAll').indeterminate=sel.size>0&&!all;$('selAll').disabled=!shown.length;
+  $('selAllTxt').textContent=sel.size?`${sel.size} selected`:(mode==='day'?'Select all on this date':'Select all records');
+  $('delSel').disabled=!sel.size;
+}
+
+async function renderStore(){
+  $('stN').textContent=records.length;
+  try{const e=await navigator.storage.estimate();const mb=x=>(x/1048576).toFixed(2)+' MB';$('stMB').textContent=`${mb(e.usage||0)} used of ${mb(e.quota||0)} available`;$('stBar').style.width=Math.max(1,Math.min(100,(e.usage||0)/(e.quota||1)*100))+'%'}catch(e){$('stMB').textContent=''}
+}
+
+let pending=[];
+function ask(ids){pending=ids;$('dlgP').textContent=`${ids.length} ${ids.length===1?'record':'records'} will be removed from this device. This can't be undone.`;$('dlg').hidden=false;$('dlgNo').focus()}
+$('dlgNo').addEventListener('click',()=>{$('dlg').hidden=true;pending=[]});
+$('dlgYes').addEventListener('click',async()=>{const n=pending.length;await store.del(pending);pending.forEach(id=>sel.delete(id));pending=[];$('dlg').hidden=true;await loadRecords();toast(`${n} deleted`)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dlg').hidden)$('dlgNo').click()});
+
+$('list').addEventListener('change',e=>{const id=e.target.dataset.id;if(!id)return;e.target.checked?sel.add(id):sel.delete(id);renderRecords()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)ask([b.dataset.del])});
+$('selAll').addEventListener('change',e=>{sel=e.target.checked?new Set(shown.map(r=>r.id)):new Set();renderRecords()});
+$('delSel').addEventListener('click',()=>ask([...sel]));
+$('modeDay').addEventListener('click',()=>{mode='day';sel.clear();renderRecords()});
+$('modeAll').addEventListener('click',()=>{mode='all';sel.clear();renderRecords()});
+const shift=n=>{const d=parseYmd(day);d.setDate(d.getDate()+n);day=ymd(d);sel.clear();renderRecords()};
+$('prevDay').addEventListener('click',()=>shift(-1));
+$('nextDay').addEventListener('click',()=>shift(1));
+$('todayBtn').addEventListener('click',()=>{day=ymd(new Date());sel.clear();renderRecords()});
+$('dayIn').addEventListener('change',e=>{if(e.target.value){day=e.target.value;sel.clear();renderRecords()}});
+
+$('copyCsv').addEventListener('click',async()=>{
+  const rows=[['Date','Time','Name/note','Weights','Total weight','Rate','Total cost','Commission %','Commission','Labour']].concat(shown.slice().reverse().map(r=>[r.date,time(r.ts),r.note,r.weights.join(' '),r.sumW,r.rate,r.gcc.toFixed(2),r.pct,r.com.toFixed(2),r.labour.toFixed(2)]));
+  const t=rows.map(r=>r.join('\t')).join('\n');
+  try{await navigator.clipboard.writeText(t);toast('Copied. Paste into Excel')}catch(e){toast('Copy not allowed here')}
+});
+
+/* ---------- Tabs ---------- */
+function route(){const rec=location.hash==='#records';$('viewNew').hidden=rec;$('viewRec').hidden=!rec;$('tabNew').toggleAttribute('aria-current',!rec);$('tabRec').toggleAttribute('aria-current',rec);if(!rec)$('tabNew').setAttribute('aria-current','page');else $('tabRec').setAttribute('aria-current','page');if(rec)loadRecords()}
+window.addEventListener('hashchange',route);
+
+loadDraft();
+if(!weights.length&&!$('rate').value){weights=[52.5,48,50.25,47.75];$('rate').value='24';$('sample').hidden=false}
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+store.open().then(()=>{route();if(!store.ok)toast('Device storage is blocked here; records last for this session only')});
+}
+</script>
+</body>
+</html>
