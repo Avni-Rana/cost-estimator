@@ -1,21 +1,24 @@
-# Cost Estimator
+# Cost Estimator · SHRINAAMSUKLHAI COMPANY
 
-A simple, offline cost estimator app that runs on **iPhone, Android and Windows**, with no account and no internet needed after the first visit.
+An offline cost estimator and invoice app that runs on **iPhone, Android and Windows**, with no account and no internet needed after the first visit.
 
 **Open the app:** https://avni-rana.github.io/cost-estimator/
 
 ## What it does
 
-- Enter a list of weights and a rate
-- Instantly calculates:
-  - **Total cost** = total weight × rate
-  - **Commission** = 8% of total cost (adjustable)
-  - **Labour** = number of weights × ₹7 (adjustable)
-- **Save entries** with an optional name or note
-- **Records by date**, with a daily summary of all entries
-- **All-dates view** with a grand total
+- **Several goods on one invoice**: each item has its own description (e.g. SUKLHAI), weights in kg and rate per kg
+- Instant calculation:
+  - **Gross Commodity Cost** = Σ (quantity × rate) for every item
+  - **Commission (Aadat on sale)** = 8% of Gross Commodity Cost, rounded to the nearest rupee (adjustable)
+  - **Cost to Labour (KV Majdori)** = number of weights × ₹7 (adjustable)
+  - **Total Amount** = Gross Commodity Cost + Commission + Cost to Labour
+- **Consignee (Ship to)** and **Buyer (Bill to)** for every entry
+- **Previous and Current Balance**: the buyer's last balance is filled in automatically
+- **Printed invoice** on A4 in the standard invoice format, with the weights listed beside each item
+- **Invoice numbers** that count up automatically (e.g. SSC/26-27/475, then 476)
+- **Records by date or by consignee**, with summaries, a printable report and copy-to-Excel
 - Delete single entries, selected entries, or **select all** and delete in one go
-- Copy records as a table to paste into Excel
+- Welcome screen on launch
 
 ## Install it as an app
 
@@ -33,10 +36,10 @@ Nothing is uploaded or shared. Each device keeps its own records.
 
 | File | Purpose |
 |---|---|
-| `index.html` | The whole app: screens, calculations and record storage |
+| `index.html` | The whole app: screens, calculations, records and invoice printing |
 | `manifest.json` | App name, colours and icon used when installing |
 | `sw.js` | Service worker: stores the app on the device for offline use |
-| `icon-192.png`, `icon-512.png` | App icons |
+| `icon-192.png`, `icon-512.png`, `apple-touch-icon.png` | App icons |
 
 ## Built with
 
